@@ -1,0 +1,33 @@
+# --- dependencies / builds
+backend/.venv/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- runtime data and secrets (never published)
+backend/instance/
+*.db
+*.db-shm
+*.db-wal
+
+# --- plant data (confidential): EQUINOX exports, JES photos, layout; imported locally
+backend/data/equinox/**
+!backend/data/equinox/.gitkeep
+backend/data/jes_exemple/
+backend/data/referentiel/
+
+# --- sharing tools (downloaded binary, logs, current link, GitHub settings)
+tools/cloudflared*.exe
+tools/*.log
+tools/lien-github.json
+LIEN_PARTAGE.txt
+
+# --- local editors / OS
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+~$*
