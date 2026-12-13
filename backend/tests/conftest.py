@@ -27,6 +27,8 @@ def app(tmp_path_factory):
     class TestConfig(Config):
         SQLALCHEMY_DATABASE_URI = "sqlite:///" + str(db_path)
         UPLOAD_DIR = str(uploads)  # keep test photos out of instance/uploads
+        INSTANCE_DIR = str(uploads.parent)
+        BACKUP_DIR = str(uploads / "sauvegardes")  # never write into instance/sauvegardes
         TESTING = True
         SECRET_KEY = "test-secret-key"
         AUTH_USERNAME = TEST_USER
