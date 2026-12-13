@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>EquiLigne</title>
+<noscript><meta http-equiv="refresh" content="0;url=https://timeline-permit-clothing-publishers.trycloudflare.com"></noscript>
+<style>
+  :root { --bg: #f5f7fa; --card: #ffffff; --text: #111827; --muted: #5b6474; --accent: #1f6feb; --border: #dfe3ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #9aa4b2; --accent: #4493f8; --border: #30363d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px 26px; }
+  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .2px; }
+  p { margin: 8px 0; color: var(--muted); }
+  a.btn { display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 9px; background: var(--accent); color: #fff;
+          text-decoration: none; font-weight: 600; }
+  small { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>EquiLigne</h1>
+  <p id="state">Ouverture de l'application…</p>
+  <a class="btn" id="open" href="https://timeline-permit-clothing-publishers.trycloudflare.com">Ouvrir EquiLigne</a>
+  <small>Accès réservé : identifiant et mot de passe demandés à l'ouverture.<br>
+  Si la page ne répond pas, le poste serveur est éteint ou redémarre : réessayez dans quelques minutes.<br>
+  Adresse mise à jour le 13/12/2026 17:11.</small>
+</main>
+<script>
+  // The address of the application changes when the server PC restarts; the latest one is read from
+  // lien.json in this repository (GitHub API, not cached), the address written in this page is the fallback.
+  (async function () {
+    var url = "https://timeline-permit-clothing-publishers.trycloudflare.com";
+    var ok = function (u) { return typeof u === "string" && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com\/?$/.test(u); };
+    try {
+      var r = await fetch("https://api.github.com/repos/REDAOUZIDANE/HC/contents/lien.json?ref=gh-pages", {
+        headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-store"
+      });
+      if (r.ok) { var d = await r.json(); if (ok(d.url)) url = d.url; }
+    } catch (e) { /* offline API or rate limit: keep the address of this page */ }
+    if (!ok(url)) { document.getElementById("state").textContent = "Application momentanément indisponible."; return; }
+    document.getElementById("open").href = url;
+    location.replace(url);
+  })();
+</script>
+</body>
+</html>
