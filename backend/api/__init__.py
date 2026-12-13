@@ -29,4 +29,4 @@ def _http_error(err: HTTPException):
 # route modules register themselves on the blueprint
 # (routes_auth first: its before_request guard protects every other route)
 from . import routes_auth  # noqa: E402,F401  isort: skip
-from . import routes_academic, routes_balance, routes_data, routes_jes, routes_sim  # noqa: E402,F401
+from . import routes_academic, routes_backup, routes_balance, routes_data, routes_jes, routes_sim  # noqa: E402,F401

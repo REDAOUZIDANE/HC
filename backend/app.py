@@ -16,6 +16,7 @@ from sqlalchemy.engine import Engine
 
 from config import BASE_DIR, Config
 from extensions import db
+from services.schema import upgrade_schema as _upgrade_schema
 
 
 @event.listens_for(Engine, "connect")
@@ -27,23 +28,6 @@ def _sqlite_pragmas(dbapi_conn, _record):
         cur.close()
     except Exception:  # noqa: BLE001 - non-sqlite engines
         pass
-
-
-def _upgrade_schema() -> None:
-    """Add the columns introduced after the first release (create_all never alters a table)."""
-    from sqlalchemy import inspect, text
-
-    insp = inspect(db.engine)
-    for table in db.metadata.sorted_tables:
-        if not insp.has_table(table.name):
-            continue
-        have = {c["name"] for c in insp.get_columns(table.name)}
-        for col in table.columns:
-            if col.name in have:
-                continue
-            ddl = col.type.compile(dialect=db.engine.dialect)
-            with db.engine.begin() as conn:
-                conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}'))
 
 
 def _bootstrap(app: Flask) -> None:
@@ -81,7 +65,7 @@ def _bootstrap(app: Flask) -> None:
 def create_app(config_object=Config, bootstrap: bool = True) -> Flask:
     app = Flask(__name__, static_folder=None)
     app.config.from_object(config_object)
-    os.makedirs(os.path.join(BASE_DIR, "instance"), exist_ok=True)
+    os.makedirs(app.config.get("INSTANCE_DIR") or os.path.join(BASE_DIR, "instance"), exist_ok=True)
     # same-origin only (the Vite dev server proxies /api): no CORS, login required on the API
     from services import auth
 
@@ -187,7 +171,14 @@ if __name__ == "__main__":
         application.run(host=host, port=port, debug=False, threaded=True)
     else:
         print(f"EquiLigne en service sur http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}", flush=True)
-        # the Cloudflare tunnel connects from 127.0.0.1 and tells whether the visitor used HTTPS
+        proxies = int(os.environ.get("EQUILIGNE_PROXY_COUNT", "0") or 0)
+        if proxies > 0:
+            # hosted (Render): the platform's HTTPS proxy is the only way in; it gives the visitor
+            # address (last X-Forwarded-For entry it adds) and the protocol used (HTTPS)
+            proxy = dict(trusted_proxy="*", trusted_proxy_count=proxies,
+                         trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"})
+        else:
+            # the Cloudflare tunnel connects from 127.0.0.1 and tells whether the visitor used HTTPS
+            proxy = dict(trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-proto"})
         serve(application, host=host, port=port, threads=12, channel_timeout=180, ident="EquiLigne",
-              trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-proto"},
-              clear_untrusted_proxy_headers=True)
+              clear_untrusted_proxy_headers=True, **proxy)

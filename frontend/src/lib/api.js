@@ -91,6 +91,13 @@ export const api = {
     fd.append("mode", mode);
     return request("/import", { method: "POST", body: fd });
   },
+  // full backup (database + JES photos): downloaded as a file, restored on another server
+  backupUrl: () => `${BASE}/backup`,
+  backupRestore: (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request("/backup/restore", { method: "POST", body: fd });
+  },
 };
 
 export async function waitJob(id, onProgress, intervalMs = 700) {

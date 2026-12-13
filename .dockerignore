@@ -1,0 +1,19 @@
+# Only the source code goes into the image: no plant data, no secrets, no local builds.
+.git
+.claude
+.vscode
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/instance
+backend/data/equinox
+backend/data/jes_exemple
+backend/data/referentiel
+**/*.avant-restauration
+frontend/dist
+tools/*.exe
+tools/*.log
+tools/lien-github.json
+LIEN_PARTAGE.txt

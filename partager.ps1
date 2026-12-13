@@ -1,6 +1,6 @@
 ﻿﻿# EquiLigne - partage : démarre le serveur et crée un lien public HTTPS (Cloudflare Tunnel, sans compte).
-# Avec lien_permanent.bat, l'adresse GitHub (https://<compte>.github.io/equiligne/) renvoie toujours
-# vers le lien en cours : elle ne change jamais, même quand le lien Cloudflare change.
+# Avec l'adresse GitHub configurée dans tools\lien-github.json (https://<compte>.github.io/<dépôt>/),
+# le lien permanent renvoie toujours vers le lien en cours, même quand le lien Cloudflare change.
 # Le lien est protégé par l'identifiant et le mot de passe de l'application.
 # Fermez cette fenêtre (ou arreter_partage.bat) pour arrêter le partage.
 
@@ -116,11 +116,15 @@ function Get-Gh {
     return $null
 }
 
+function Get-GithubBranch($Cfg) { if ($Cfg.branch) { return [string]$Cfg.branch } else { return "main" } }
+
 function Set-GithubFile($Gh, $Cfg, [string]$Path, [string]$Content) {
+    # the page lives on its own branch (gh-pages) so its automatic updates never touch the code on main
+    $branch = Get-GithubBranch $Cfg
     $api = "repos/$($Cfg.owner)/$($Cfg.repo)/contents/$Path"
-    $sha = Invoke-Native $Gh @("api", $api, "--jq", ".sha")
+    $sha = Invoke-Native $Gh @("api", "$($api)?ref=$branch", "--jq", ".sha")
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Content))
-    $ghArgs = @("api", "-X", "PUT", $api, "-f", "message=Lien EquiLigne mis à jour", "-f", "content=$b64")
+    $ghArgs = @("api", "-X", "PUT", $api, "-f", "message=Lien EquiLigne mis à jour", "-f", "content=$b64", "-f", "branch=$branch")
     if ($sha.Ok -and $sha.Out) { $ghArgs += @("-f", "sha=$($sha.Out.Trim())") }
     $r = Invoke-Native $Gh $ghArgs
     if (-not $r.Ok) { throw "GitHub a refusé la mise à jour de $Path." }
@@ -137,7 +141,7 @@ function Publish-Github([string]$Url) {
         $json = (@{ url = $Url; updated = (Get-Date).ToString("s") } | ConvertTo-Json -Compress)
         Set-GithubFile $gh $cfg "lien.json" $json
         $page = (Get-Content $PageTemplate -Raw -Encoding UTF8).Replace("{{URL}}", $Url).Replace("{{DATE}}", $when)
-        $page = $page.Replace("{{OWNER}}", $cfg.owner).Replace("{{REPO}}", $cfg.repo)
+        $page = $page.Replace("{{OWNER}}", $cfg.owner).Replace("{{REPO}}", $cfg.repo).Replace("{{BRANCH}}", (Get-GithubBranch $cfg))
         Set-GithubFile $gh $cfg "index.html" $page
         Say "Adresse permanente mise à jour : $($cfg.pages_url)" "Green"
         return $true

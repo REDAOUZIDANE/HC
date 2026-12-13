@@ -31,3 +31,6 @@ LIEN_PARTAGE.txt
 Thumbs.db
 desktop.ini
 ~$*
+
+# copies kept by a restore (Import > Sauvegarde complète)
+*.avant-restauration/

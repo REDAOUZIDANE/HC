@@ -60,6 +60,15 @@ try {
     Say "Compte GitHub : $Owner" "Green"
 
     # ---------------------------------------------------------------- repository + Pages
+    $existing = $null
+    if (Test-Path $GithubConfig) {
+        try { $existing = Get-Content $GithubConfig -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $existing = $null }
+    }
+    if ($existing -and $existing.pages_url) {
+        # already configured (e.g. page on the gh-pages branch of the project repository): only reconnect
+        $PagesUrl = $existing.pages_url
+        Say "Adresse permanente déjà configurée ($($existing.owner)/$($existing.repo)) : conservée." "Green"
+    } else {
     if (-not (Invoke-Gh @("api", "repos/$Owner/$Repo")).Ok) {
         Say "Création du dépôt public $Owner/$Repo (page de redirection uniquement)..."
         $r = Invoke-Gh @("repo", "create", "$Owner/$Repo", "--public", "--description", "Adresse permanente de l'application EquiLigne (redirection)")
@@ -79,7 +88,7 @@ l'accès est protégé par identifiant et mot de passe.
     $files = @{
         "README.md"  = $readme
         "lien.json"  = '{"url":"","updated":""}'
-        "index.html" = (Get-Content (Join-Path $Tools "page-lien\index.html") -Raw -Encoding UTF8).Replace("{{URL}}", "").Replace("{{DATE}}", "-").Replace("{{OWNER}}", $Owner).Replace("{{REPO}}", $Repo)
+        "index.html" = (Get-Content (Join-Path $Tools "page-lien\index.html") -Raw -Encoding UTF8).Replace("{{URL}}", "").Replace("{{DATE}}", "-").Replace("{{OWNER}}", $Owner).Replace("{{REPO}}", $Repo).Replace("{{BRANCH}}", "main")
     }
     foreach ($name in @("README.md", "lien.json", "index.html")) {
         $api = "repos/$Owner/$Repo/contents/$name"
@@ -97,7 +106,8 @@ l'accès est protégé par identifiant et mot de passe.
         if (-not $r.Ok) { throw "Activation de GitHub Pages impossible : $($r.Out)" }
     }
     New-Item -ItemType Directory -Force -Path $Tools | Out-Null
-    (@{ owner = $Owner; repo = $Repo; pages_url = $PagesUrl } | ConvertTo-Json) | Set-Content -Path $GithubConfig -Encoding UTF8
+    (@{ owner = $Owner; repo = $Repo; branch = "main"; pages_url = $PagesUrl } | ConvertTo-Json) | Set-Content -Path $GithubConfig -Encoding UTF8
+    }
     Say "Adresse permanente : $PagesUrl" "Green"
 
     # ---------------------------------------------------------------- start with Windows

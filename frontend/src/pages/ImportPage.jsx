@@ -1,10 +1,10 @@
-import { CheckCircle2, Database, FileSpreadsheet, RefreshCw, Upload, X } from "lucide-react";
+import { Archive, CheckCircle2, Database, Download, FileSpreadsheet, RefreshCw, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import DataTable from "../components/DataTable";
 import { Callout, Card, ErrorBox, Loading, PageHeader, Segmented, Spinner } from "../components/ui";
 import { api } from "../lib/api";
 import { useApp } from "../lib/AppContext";
-import { date, num } from "../lib/format";
+import { date, int, num } from "../lib/format";
 import { useFetch } from "../lib/hooks";
 
 export default function ImportPage() {
@@ -177,6 +177,8 @@ export default function ImportPage() {
         </Card>
       </div>
 
+      <BackupCard onRestored={refresh} />
+
       <Card className="mt-16" title="Format attendu" sub="Ce que le moteur lit dans chaque export">
         <div className="grid grid-3 small">
           <div>
@@ -251,5 +253,67 @@ function ImportReport({ report }) {
         </div>
       )}
     </div>
+  );
+}
+
+// Full backup of this server (database + JES photos), restored on another server (PC -> online server)
+function BackupCard({ onRestored }) {
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const [err, setErr] = useState(null);
+
+  const restore = async (file) => {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    const ok = window.confirm(
+      `Remplacer TOUTES les données de ce serveur (gammes, scénarios, JES et photos) par celles de « ${file.name} » ?\n\nUne copie de la base actuelle est gardée sur le serveur.`,
+    );
+    if (!ok) return;
+    setBusy(true);
+    setErr(null);
+    setDone(null);
+    try {
+      const r = await api.backupRestore(file);
+      setDone(r);
+      onRestored?.();
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card
+      className="mt-16"
+      title="Sauvegarde complète"
+      sub="Base de données et photos des JES, dans un seul fichier : pour garder une copie ou transférer les données vers un autre serveur."
+      actions={<Archive size={16} color="var(--text-2)" />}
+    >
+      <div className="row">
+        <a className="btn" href={api.backupUrl()} download>
+          <Download size={15} /> Télécharger la sauvegarde
+        </a>
+        <button className="btn" onClick={() => input.current?.click()} disabled={busy}>
+          {busy ? <Spinner /> : <Upload size={15} />} Restaurer une sauvegarde…
+        </button>
+        <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => restore(e.target.files[0])} />
+      </div>
+      {busy && <div className="muted small mt-8">Envoi et restauration en cours : cela peut prendre une minute…</div>}
+      {err && (
+        <div className="mt-8">
+          <ErrorBox error={err} />
+        </div>
+      )}
+      {done && (
+        <div className="mt-8">
+          <Callout icon={CheckCircle2}>
+            Sauvegarde du {date(done.created)} restaurée : {int(done.counts.stations)} postes, {int(done.counts.operations)} opérations,{" "}
+            {int(done.counts.jes ?? 0)} JES et {int(done.photos)} photos.
+          </Callout>
+        </div>
+      )}
+    </Card>
   );
 }

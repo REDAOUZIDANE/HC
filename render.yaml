@@ -1,0 +1,31 @@
+# Render Blueprint: EquiLigne always online, without the PC (dashboard > New > Blueprint > this repository).
+# The user name and the password are asked by Render when the Blueprint is created (never written here).
+# Data: once online, Import > "Sauvegarde complète" > "Restaurer une sauvegarde" with the backup made on the PC.
+services:
+  - type: web
+    name: equiligne-hc
+    runtime: docker
+    plan: starter            # always on (the free plan sleeps and has no persistent disk)
+    region: frankfurt
+    branch: main
+    autoDeploy: true         # every push to main updates the server
+    healthCheckPath: /api/auth/me
+    disk:
+      name: equiligne-donnees
+      mountPath: /var/data   # database, JES photos, EQUINOX exports, backups: kept across updates
+      sizeGB: 1
+    envVars:
+      - key: EQUILIGNE_INSTANCE
+        value: /var/data
+      - key: EQUILIGNE_DATA_DIR
+        value: /var/data/equinox
+      - key: EQUILIGNE_REFERENTIEL_DIR
+        value: /var/data/referentiel
+      - key: EQUILIGNE_PROXY_COUNT   # Render's HTTPS proxy gives the visitor address and protocol
+        value: "1"
+      - key: EQUILIGNE_SECRET_KEY
+        generateValue: true
+      - key: EQUILIGNE_USER
+        sync: false
+      - key: EQUILIGNE_PASSWORD
+        sync: false

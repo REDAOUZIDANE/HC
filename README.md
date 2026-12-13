@@ -50,6 +50,17 @@ Windows. L'adresse `https://<compte>.github.io/equiligne/` ne change plus : à c
 la fenêtre de partage met à jour la redirection. GitHub n'exécute pas l'application, qui reste sur ce PC. Le
 lien fonctionne donc tant que le PC est allumé, avec la session ouverte et une connexion internet.
 
+**Serveur en ligne permanent (Render, sans le PC)** : le fichier `render.yaml` décrit le serveur. Il est construit
+avec le `Dockerfile`, toujours allumé, et ses données sont gardées sur un disque persistant.
+1. Sur https://render.com : créez un compte avec « GitHub », puis *New → Blueprint* et choisissez ce dépôt.
+2. Saisissez `EQUILIGNE_USER` et `EQUILIGNE_PASSWORD` (identifiant et mot de passe de l'application), puis *Apply*.
+3. Le serveur est prêt à l'adresse `https://equiligne-hc.onrender.com`. Ouvrez-le et connectez-vous.
+4. Sur le PC, dans *Import EQUINOX → Sauvegarde complète*, cliquez *Télécharger la sauvegarde*. Sur le serveur
+   Render, cliquez *Restaurer une sauvegarde* et choisissez ce fichier.
+
+La sauvegarde contient la base, les photos des JES, les exports EQUINOX et le layout. Elle ne passe pas par GitHub.
+Ensuite, chaque `git push` sur `main` met à jour le serveur ; les données du disque sont conservées.
+
 Sur le réseau local uniquement : `set EQUILIGNE_HOST=0.0.0.0` avant `python app.py`, puis
 `http://<adresse IP du PC>:5000` (autoriser Python dans le pare-feu Windows).
 
